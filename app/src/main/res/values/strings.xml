@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ok Hermès</string>
+    <string name="channel_name">Hermès Voice</string>
+    <string name="channel_description">Écoute du wake word Ok Hermès</string>
+    <string name="service_running">Ok Hermès actif — dites « Ok Hermès »</string>
+    <string name="start_service">Démarrer</string>
+    <string name="stop_service">Arrêter</string>
+    <string name="listening">Écoute…</string>
+    <string name="sending">Envoi à Telegram…</string>
+    <string name="sent">Message envoyé ✅</string>
+</resources>
