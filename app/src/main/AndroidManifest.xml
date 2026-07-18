@@ -9,18 +9,21 @@
     <!-- Micro -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Service de premier plan — Android 14 exige le type microphone -->
+    <!-- Service de premier plan -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
-    <!-- Notifications Android 13+ -->
+    <!-- Notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Redémarrage auto au boot (optionnel) -->
+    <!-- Boot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Empêcher la mise en veille pendant l'écoute -->
+    <!-- Wakelock -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Vibration -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="true"
@@ -39,11 +42,24 @@
             </intent-filter>
         </activity>
 
-        <!-- Service d'écoute — type microphone OBLIGATOIRE sur Android 14 -->
+        <!-- Service d'écoute foreground -->
         <service
             android:name=".VoiceService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- VoiceInteractionService = apparait dans Default Assistant -->
+        <service
+            android:name=".HermesVoiceInteractionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION_SERVICE">
+            <meta-data
+                android:name="android.voice_interaction_service"
+                android:resource="@xml/voice_interaction_service" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
 
         <!-- Redémarrage au boot -->
         <receiver

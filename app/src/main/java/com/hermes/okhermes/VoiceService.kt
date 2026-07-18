@@ -6,9 +6,14 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -25,6 +30,8 @@ class VoiceService : Service() {
 
     private var recognizer: SpeechRecognizer? = null
     private var running = false
+    private var waitingForCommand = false
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
@@ -122,6 +129,7 @@ class VoiceService : Service() {
                         else -> "Erreur $error"
                     }
                     log("⚠️ STT: $msg")
+                    waitingForCommand = false
                     restartWithDelay(if (error == SpeechRecognizer.ERROR_TOO_MANY_REQUESTS) 5000 else 800)
                 }
 
@@ -130,7 +138,9 @@ class VoiceService : Service() {
                     val text = matches?.firstOrNull() ?: ""
                     log("📝 Entendu: « $text »")
                     handleText(text)
-                    restartWithDelay(800)
+                    if (!waitingForCommand) {
+                        restartWithDelay(800)
+                    }
                 }
 
                 override fun onPartialResults(partialResults: Bundle?) {}
@@ -173,17 +183,58 @@ class VoiceService : Service() {
             if (idx >= 0) {
                 val command = cleaned.substring(idx + ww.length).trim().removePrefix(",").trim()
                 if (command.isEmpty()) {
-                    log("🟢 Wake word détecté mais commande vide")
-                    updateNotification("🟢 Oui ? (commande vide)")
+                    log("🟢 Wake word détecté — je t'écoute…")
+                    playFeedback()
+                    updateNotification("🟢 Je t'écoute…")
+                    waitingForCommand = true
+                    // Pause de 3s pour que l'utilisateur parle
+                    handler.postDelayed({
+                        if (waitingForCommand) {
+                            waitingForCommand = false
+                            updateNotification("🎤 Ok Hermès actif")
+                            restartWithDelay(800)
+                        }
+                    }, 3000)
                     return
                 }
                 log("🟢 WAKE WORD! Commande: « $command »")
+                waitingForCommand = false
                 sendToTelegram(command)
                 return
             }
         }
-        log("⚪ Pas de wake word — ignoré")
-        updateNotification("🎤 Ok Hermès actif")
+        if (waitingForCommand) {
+            // L'utilisateur a parlé après le wake word
+            log("🟢 Commande après wake word: « $cleaned »")
+            waitingForCommand = false
+            sendToTelegram(cleaned)
+        } else {
+            log("⚪ Pas de wake word — ignoré")
+            updateNotification("🎤 Ok Hermès actif")
+        }
+    }
+
+    private fun playFeedback() {
+        // Son système de notification
+        try {
+            val notification = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val ringtone = RingtoneManager.getRingtone(applicationContext, notification)
+            ringtone?.play()
+        } catch (e: Exception) {
+            log("⚠️ Son échoué: ${e.message}")
+        }
+        // Vibration courte
+        try {
+            val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(200)
+            }
+        } catch (e: Exception) {
+            log("⚠️ Vibration échouée: ${e.message}")
+        }
     }
 
     private fun sendToTelegram(command: String) {
@@ -217,7 +268,7 @@ class VoiceService : Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.channel_name),
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_MIN
             ).apply { description = getString(R.string.channel_description) }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -228,7 +279,7 @@ class VoiceService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .build()
     }
