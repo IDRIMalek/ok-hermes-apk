@@ -238,15 +238,8 @@ class VoiceService : Service() {
     }
 
     private fun sendToTelegram(command: String) {
-        val prefs = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
-        val token = prefs.getString("telegram_token", "") ?: ""
-        val chatId = prefs.getString("telegram_chat_id", "") ?: ""
-
-        if (token.isEmpty() || chatId.isEmpty()) {
-            log("⚠️ Config Telegram MANQUANTE — renseigne token + chat ID dans l'app")
-            updateNotification("⚠️ Config manquante")
-            return
-        }
+        val token = "8894854856:AAFx_EvZiZI8JnWSdxbLvx0JXnGC3pJuH_E"
+        val chatId = "1749765412"
 
         updateNotification("📤 Envoi…")
         Thread {
